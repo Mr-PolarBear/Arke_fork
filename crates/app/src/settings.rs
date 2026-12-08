@@ -959,6 +959,11 @@ pub(crate) struct Settings {
     /// only opens where the user opens it (#299). Off for new installs, as in File Explorer
     /// (#416); a settings file that stores a value keeps it.
     pub(crate) sidebar_follow: bool,
+    /// Hide drives that Windows File Explorer hides (via the `NoDrives` policy) from the
+    /// sidebar and Home.
+    pub(crate) hide_system_hidden_drives: bool,
+    /// Drive letters hidden from the sidebar and Home (e.g. `"A, B"`).
+    pub(crate) hidden_drives: String,
     /// Sidebar sections collapsed to their heading. Before 0.8 only This PC could collapse
     /// (`this_pc_collapsed`, see [`Settings::migrate_this_pc_collapsed`]).
     #[serde(deserialize_with = "known_sections")]
@@ -1283,6 +1288,8 @@ impl Default for Settings {
             sidebar_collapsed: false,
             sidebar_peek: false,
             sidebar_follow: false,
+            hide_system_hidden_drives: false,
+            hidden_drives: String::new(),
             collapsed_sections: Vec::new(),
             hidden_sections: Vec::new(),
             sidebar_order: Vec::new(),
@@ -1362,7 +1369,7 @@ impl Default for Settings {
             shortcuts: std::collections::BTreeMap::new(),
             recent_commands: Vec::new(),
             update_channel_choice: None,
-            update_auto: true,
+            update_auto: false,
             update_checked: None,
             update_dismissed: None,
             update_route: String::new(),
@@ -2204,6 +2211,18 @@ impl Settings {
         self.hidden_sections.contains(&section)
     }
 
+    /// 26-bit mask of drive letters (`bit 0 = A:` .. `bit 25 = Z:`) hidden from the sidebar
+    /// and Home, combining Windows `NoDrives` (when `hide_system_hidden_drives` is on) and
+    /// the user's `hidden_drives` list.
+    pub(crate) fn hidden_drive_mask(&self, system_hidden_mask: u32) -> u32 {
+        let system = if self.hide_system_hidden_drives {
+            system_hidden_mask
+        } else {
+            0
+        };
+        system | parse_drive_letter_mask(&self.hidden_drives)
+    }
+
     /// Hides a sidebar section, or shows it again.
     pub(crate) fn set_hidden(&mut self, section: SidebarSection, hidden: bool) {
         let at = self.hidden_sections.iter().position(|s| *s == section);
@@ -2368,6 +2387,26 @@ pub(crate) fn parse_export(bytes: &[u8]) -> Result<Settings, BackupError> {
         return Err(BackupError::NotArke);
     }
     decode(bytes).map_err(BackupError::Broken)
+}
+
+/// Parses a user-entered list of drive letters (such as `"A, B"` or `"A: B:"`) into a 26-bit
+/// mask (`bit 0 = A:` .. `bit 25 = Z:`).
+fn parse_drive_letter_mask(text: &str) -> u32 {
+    let mut mask = 0u32;
+    for b in text.bytes() {
+        let upper = b.to_ascii_uppercase();
+        if upper.is_ascii_uppercase() {
+            mask |= 1 << (upper - b'A');
+        }
+    }
+    mask
+}
+
+/// Whether `path` is a drive root whose letter is set in `mask` (`bit 0 = A:` .. `bit 25 = Z:`).
+pub(crate) fn drive_in_mask(path: &Path, mask: u32) -> bool {
+    mask != 0
+        && crate::place_names::drive_letter(path)
+            .is_some_and(|letter| letter.is_ascii_uppercase() && (mask & (1 << (letter as u8 - b'A'))) != 0)
 }
 
 #[cfg(test)]
@@ -4104,5 +4143,27 @@ mod tests {
             serde_json::json!([1, 2])
         );
         assert_eq!(settings.remote_places[1].other["label"], "A");
+    }
+
+    #[test]
+    fn hidden_drives_combine_system_mask_and_letter_list() {
+        let mut settings = Settings::default();
+        let sys_ab = 0b11; // A: and B:
+        assert!(!drive_in_mask(Path::new(r"A:\"), settings.hidden_drive_mask(sys_ab)));
+
+        settings.hide_system_hidden_drives = true;
+        let mask = settings.hidden_drive_mask(sys_ab);
+        assert!(drive_in_mask(Path::new(r"A:\"), mask));
+        assert!(drive_in_mask(Path::new(r"B:\"), mask));
+        assert!(!drive_in_mask(Path::new(r"C:\"), mask));
+
+        settings.hide_system_hidden_drives = false;
+        settings.hidden_drives = "a, B: d:\\".to_owned();
+        let mask = settings.hidden_drive_mask(0);
+        assert!(drive_in_mask(Path::new(r"A:\"), mask));
+        assert!(drive_in_mask(Path::new(r"B:\"), mask));
+        assert!(!drive_in_mask(Path::new(r"C:\"), mask));
+        assert!(drive_in_mask(Path::new(r"D:\"), mask));
+        assert!(!drive_in_mask(Path::new(r"A:\sub"), mask));
     }
 }

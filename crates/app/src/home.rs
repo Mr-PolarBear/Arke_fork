@@ -1617,14 +1617,21 @@ impl HomePage {
     /// root (#878): its card is the picked one, scrolled into view, and the page reports it as
     /// the focused item to screen readers. Nothing happens when the drive has no card.
     pub(crate) fn pick_drive(&mut self, root: &Path, cx: &mut Context<Self>) {
-        let network_hidden = SettingsStore::global(cx)
-            .read(cx)
-            .settings
-            .is_hidden(SidebarSection::Network);
+        let sys_hidden = self.shell.hidden_drive_mask();
+        let (network_hidden, drive_hidden) = {
+            let settings = &SettingsStore::global(cx).read(cx).settings;
+            (
+                settings.is_hidden(SidebarSection::Network),
+                settings.hidden_drive_mask(sys_hidden),
+            )
+        };
         let Some(ix) = self
             .places
             .iter()
-            .filter(|p| drive_card_space(p, network_hidden).is_some())
+            .filter(|p| {
+                drive_card_space(p, network_hidden).is_some()
+                    && !crate::settings::drive_in_mask(&p.path, drive_hidden)
+            })
             .position(|p| arke_core::path::same(&p.path, root))
         else {
             return;
@@ -1768,13 +1775,18 @@ impl Render for HomePage {
         // Network hidden in the sidebar (#584) hides the block here too, as for Favorites (#539);
         // the mapped drives then stay in reach among the drives, as the sidebar keeps them under
         // This PC (#387). Collapsed is not hidden.
-        let network_hidden = SettingsStore::global(cx)
-            .read(cx)
-            .settings
-            .is_hidden(SidebarSection::Network);
+        let sys_hidden = self.shell.hidden_drive_mask();
+        let (network_hidden, drive_hidden) = {
+            let settings = &SettingsStore::global(cx).read(cx).settings;
+            (
+                settings.is_hidden(SidebarSection::Network),
+                settings.hidden_drive_mask(sys_hidden),
+            )
+        };
         let places = Arc::clone(&self.places);
         let mut drives: Vec<AnyElement> = places
             .iter()
+            .filter(|p| !crate::settings::drive_in_mask(&p.path, drive_hidden))
             .filter_map(|p| drive_card_space(p, network_hidden).map(|space| (p, space)))
             .enumerate()
             .map(|(ix, (p, space))| {
@@ -1835,7 +1847,11 @@ impl Render for HomePage {
         let mut net: Vec<(String, PathBuf)> = self
             .places
             .iter()
-            .filter(|p| !network_hidden && matches!(p.kind, PlaceKind::Drive { remote: true, .. }))
+            .filter(|p| {
+                !network_hidden
+                    && matches!(p.kind, PlaceKind::Drive { remote: true, .. })
+                    && !crate::settings::drive_in_mask(&p.path, drive_hidden)
+            })
             .map(|p| {
                 (
                     crate::place_names::place_label(&self.names, p),

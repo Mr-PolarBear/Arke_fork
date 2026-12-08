@@ -186,6 +186,8 @@ pub(crate) struct SettingsPanel {
     preview_input: Entity<TextInput>,
     /// The message the external preview program is sent when the selection changes.
     switch_input: Entity<TextInput>,
+    /// Drive letters hidden from the sidebar and Home (e.g. `"A, B"`).
+    hidden_drives_input: Entity<TextInput>,
     /// Keyboard shortcuts: search and the key being recorded.
     shortcuts: shortcuts::Page,
     backup: Option<backup::BackupNote>,
@@ -692,6 +694,19 @@ impl SettingsPanel {
                 this.on_command_input(input, event, |s| &mut s.external_preview_switch, window, cx);
             },
         ));
+        let hidden_drives_input = cx.new(|cx| {
+            let mut input =
+                TextInput::new(tabs_sidebar::HIDDEN_DRIVES_PLACEHOLDER.to_owned(), cx).key_stop();
+            input.set_text(settings.hidden_drives.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &hidden_drives_input,
+            window,
+            |this, input, event, window, cx| {
+                this.on_command_input(input, event, |s| &mut s.hidden_drives, window, cx);
+            },
+        ));
         // The settings change from anywhere (the swatches, an image's context menu, another
         // window): the boxes follow and the page redraws.
         let store = SettingsStore::global(cx);
@@ -763,6 +778,7 @@ impl SettingsPanel {
             copy_input,
             preview_input,
             switch_input,
+            hidden_drives_input,
             shortcuts,
             backup: None,
             dropdown: None,

@@ -1566,6 +1566,50 @@ settings.sidebar_follow:
   ru: "Раскрывать «Этот компьютер» до текущей папки"
   fr: "Ouvrir Ce PC sur le dossier actuel"
   ko: "내 PC를 현재 폴더까지 펼치기"
+settings.hide_system_hidden_drives:
+  en: Hide system-hidden drives
+  zh-TW: 隱藏系統已隱藏的磁碟機
+  zh-CN: 隐藏系统已隐藏的盘符
+  de: Vom System ausgeblendete Laufwerke verbergen
+  es: Ocultar unidades ocultas por el sistema
+  pt-BR: Ocultar unidades ocultas pelo sistema
+  ja: システムで非表示のドライブを隠す
+  ru: "Скрывать диски, скрытые системой"
+  fr: "Masquer les lecteurs masqués par le système"
+  ko: "시스템에서 숨긴 드라이브 숨기기"
+settings.hide_system_hidden_drives_desc:
+  en: Hide drive letters that Windows File Explorer hides via policy (NoDrives) from the sidebar and Home.
+  zh-TW: 在側邊欄與首頁中隱藏 Windows 檔案總管透過原則（NoDrives）隱藏的磁碟機代號。
+  zh-CN: 在侧边栏和主页中隐藏 Windows 文件资源管理器通过策略（NoDrives）隐藏的盘符。
+  de: Laufwerksbuchstaben in Seitenleiste und Startseite ausblenden, die der Windows-Explorer per Richtlinie (NoDrives) verbirgt.
+  es: Ocultar en la barra lateral y en Inicio las letras de unidad que el Explorador de Windows oculta mediante directiva (NoDrives).
+  pt-BR: Ocultar na barra lateral e na página Inicial as letras de unidade que o Explorador do Windows oculta por política (NoDrives).
+  ja: Windows エクスプローラーのポリシー（NoDrives）で非表示にされているドライブ文字をサイドバーとホームから隠します。
+  ru: "Скрывать на боковой панели и главной странице буквы дисков, скрытые политикой Проводника Windows (NoDrives)."
+  fr: "Masquer dans la barre latérale et l’accueil les lettres de lecteur masquées par la stratégie de l’Explorateur Windows (NoDrives)."
+  ko: "Windows 파일 탐색기 정책(NoDrives)으로 숨겨진 드라이브 문자를 사이드바와 홈에서 숨깁니다."
+settings.hidden_drives:
+  en: Hidden drive letters
+  zh-TW: 隱藏指定磁碟機代號
+  zh-CN: 隐藏指定盘符
+  de: Ausgeblendete Laufwerksbuchstaben
+  es: Letras de unidad ocultas
+  pt-BR: Letras de unidade ocultas
+  ja: 非表示にするドライブ文字
+  ru: "Скрытые буквы дисков"
+  fr: "Lettres de lecteur masquées"
+  ko: "숨길 드라이브 문자"
+settings.hidden_drives_desc:
+  en: "Drive letters to hide from the sidebar and Home (for example: A, B). Separate with commas or spaces."
+  zh-TW: "在側邊欄與首頁中不顯示的磁碟機代號（例如：A, B），可用逗號或空格分隔。"
+  zh-CN: "在侧边栏和主页中不显示的盘符（例如：A, B），可用逗号或空格分隔。"
+  de: "Laufwerksbuchstaben, die in Seitenleiste und Startseite ausgeblendet werden (z. B. A, B). Mit Komma oder Leerzeichen trennen."
+  es: "Letras de unidad que se ocultarán en la barra lateral y en Inicio (por ejemplo: A, B). Sepáralas con comas o espacios."
+  pt-BR: "Letras de unidade a ocultar da barra lateral e da página Inicial (por exemplo: A, B). Separe por vírgulas ou espaços."
+  ja: "サイドバーとホームに表示しないドライブ文字（例: A, B）。カンマまたはスペースで区切ります。"
+  ru: "Буквы дисков, которые не нужно показывать на боковой панели и главной странице (например: A, B). Разделяйте запятыми или пробелами."
+  fr: "Lettres de lecteur à masquer dans la barre latérale et l’accueil (par exemple : A, B). Séparez par des virgules ou des espaces."
+  ko: "사이드바와 홈에 표시하지 않을 드라이브 문자(예: A, B). 쉼표 또는 공백으로 구분하세요."
 settings.list:
   en: List
   zh-TW: 清單

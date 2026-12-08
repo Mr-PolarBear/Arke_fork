@@ -622,7 +622,15 @@ impl Sidebar {
         cx: &mut Context<Self>,
     ) {
         self.here_row.set(None);
-        for place in places.iter().filter(|p| in_this_pc(p.kind, mapped)) {
+        let hidden_mask = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .hidden_drive_mask(self.props.hidden_drive_mask);
+        for place in places.iter().filter(|p| {
+            in_this_pc(p.kind, mapped)
+                && !(matches!(p.kind, PlaceKind::Drive { .. })
+                    && crate::settings::drive_in_mask(&p.path, hidden_mask))
+        }) {
             self.render_device(place, current, items, cx);
         }
         // The tree just opened to the current folder: scroll its row into view if needed.
@@ -664,10 +672,14 @@ impl Sidebar {
             return;
         }
         let start = out.len();
-        for place in places
-            .iter()
-            .filter(|p| matches!(p.kind, PlaceKind::Drive { remote: true, .. }))
-        {
+        let hidden_mask = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .hidden_drive_mask(self.props.hidden_drive_mask);
+        for place in places.iter().filter(|p| {
+            matches!(p.kind, PlaceKind::Drive { remote: true, .. })
+                && !crate::settings::drive_in_mask(&p.path, hidden_mask)
+        }) {
             self.render_device(place, current, out, cx);
         }
         // Named first, with the names borrowed rather than copied on every frame: drawing the rows

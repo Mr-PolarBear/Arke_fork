@@ -14,6 +14,11 @@ GPU-rendered, written in Rust, one small exe.</p>
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!NOTE]
+> **Fork Customizations** (based on [Koimsurai/Arke](https://github.com/Koimsurai/Arke)):
+> - **Hide drives in Sidebar & Home**: Added **Hide system-hidden drives** (respects Windows `NoDrives` policy) and **Hidden drive letters** (manual list such as `A, B`) under **Settings › Sidebar and Home › Sidebar**. Direct navigation via the address bar remains unaffected.
+> - **Auto-update check off by default**: Set `update_auto` default to `false` so custom builds do not check or overwrite from upstream releases automatically.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke showing a folder with the preview pane and its context menu">

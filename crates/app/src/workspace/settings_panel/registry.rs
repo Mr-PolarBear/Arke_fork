@@ -1000,6 +1000,22 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["this pc", "tree"])
     .holds(on_off!(sidebar_follow)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 25),
+        "hide-system-hidden-drives",
+        "settings.hide_system_hidden_drives",
+        tabs_sidebar::hide_system_hidden_drives,
+    )
+    .words(&["this pc", "drive", "hidden", "nodrives", "bitlocker"])
+    .holds(on_off!(hide_system_hidden_drives)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 30),
+        "hidden-drives",
+        "settings.hidden_drives",
+        tabs_sidebar::hidden_drives,
+    )
+    .words(&["this pc", "drive", "letter", "hide", "bitlocker"])
+    .holds(plain!(hidden_drives, |s| command_words(&s.hidden_drives))),
     // The sections shown and their order are arranged in the sidebar itself (`layout.rs`,
     // R-10): hidden ones come back from its menus, and "Reset all" keeps them as the user's own.
     Row::new(

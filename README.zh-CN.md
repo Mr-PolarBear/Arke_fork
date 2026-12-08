@@ -14,6 +14,11 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!NOTE]
+> **Fork 二次开发说明**（基于上游仓库 [Koimsurai/Arke](https://github.com/Koimsurai/Arke)）：
+> - **隐藏左侧栏与主页盘符**：在 **设置 › 侧边栏和主页 › 侧边栏** 中新增 **“隐藏系统已隐藏的盘符”**（自动读取 Windows `NoDrives` 注册表策略）与 **“隐藏指定盘符”**（支持手动输入如 `A, B`），同时隐藏左侧栏“此电脑”和主页驱动器卡片（不影响地址栏直接输入路径访问）。
+> - **默认关闭自动更新检查**：将 `update_auto` 默认值设为 `false`，避免后台自动检查上游 Release 或覆盖二开版本。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke 显示一个文件夹，带预览窗格和右键菜单">

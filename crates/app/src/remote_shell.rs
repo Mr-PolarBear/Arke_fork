@@ -1149,6 +1149,9 @@ impl Shell for RemoteShell {
         places.extend(phone_places());
         places
     }
+    fn hidden_drive_mask(&self) -> u32 {
+        self.inner.hidden_drive_mask()
+    }
     fn quick_access_pinned(&self) -> Option<Vec<PathBuf>> {
         self.inner.quick_access_pinned()
     }

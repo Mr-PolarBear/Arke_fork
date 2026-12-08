@@ -7,10 +7,10 @@
 
 use std::borrow::Cow;
 
-use gpui::{AnyElement, Context};
+use gpui::{AnyElement, Context, Focusable};
 use rust_i18n::t;
 
-use super::rows::{card, choice, switch};
+use super::rows::{card, choice, command_field, switch};
 use super::{Page, SettingsPanel};
 use crate::assets::Icon;
 use crate::settings::{LastTabAction, NewTabAction, TabLayout};
@@ -116,6 +116,39 @@ pub(super) fn sidebar_follow(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> An
         switch("sidebar-follow", p.s.sidebar_follow, |st| {
             st.sidebar_follow = !st.sidebar_follow;
         }),
+    )
+}
+
+/// Hide drives that Windows File Explorer hides (`NoDrives` policy) from the sidebar and Home.
+pub(super) fn hide_system_hidden_drives(
+    p: &Page<'_>,
+    _: &mut Context<SettingsPanel>,
+) -> AnyElement {
+    card(
+        Icon::Drive,
+        t!("settings.hide_system_hidden_drives"),
+        Some(t!("settings.hide_system_hidden_drives_desc")),
+        switch(
+            "hide-system-hidden-drives",
+            p.s.hide_system_hidden_drives,
+            |st| {
+                st.hide_system_hidden_drives = !st.hide_system_hidden_drives;
+            },
+        ),
+    )
+}
+
+pub(super) const HIDDEN_DRIVES_PLACEHOLDER: &str = "A, B";
+
+/// Hide specific drive letters from the sidebar and Home.
+pub(super) fn hidden_drives(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let input = &p.panel.hidden_drives_input;
+    let focused = input.focus_handle(cx).is_focused(p.window);
+    card(
+        Icon::Drive,
+        t!("settings.hidden_drives"),
+        Some(t!("settings.hidden_drives_desc")),
+        command_field((input, focused)),
     )
 }
 

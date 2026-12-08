@@ -68,6 +68,9 @@ const DRIVE_CDROM: u32 = 5;
 #[derive(Default)]
 pub(crate) struct WinShell;
 
+/// Cached `NoDrives` bitmask from Windows Explorer policy, refreshed on `load_places`.
+static HIDDEN_DRIVES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// OFFLINE, RECALL_ON_OPEN, RECALL_ON_DATA_ACCESS: the content is in the cloud.
 const NOT_ON_DEVICE: u32 = 0x1000 | 0x4_0000 | 0x40_0000;
 /// The attribute bits SetFileAttributes accepts; the rest (folder, reparse point, ...) are not
@@ -723,6 +726,10 @@ impl Shell for WinShell {
             kind: PlaceKind::Cloud,
         }));
 
+        HIDDEN_DRIVES.store(
+            explorer_no_drives_mask(),
+            std::sync::atomic::Ordering::Relaxed,
+        );
         // SAFETY: no arguments; reads the current drive letter bitmask.
         let mask = unsafe { GetLogicalDrives() };
         // Removable drives left out for having no disk, logged when that set changes.
@@ -787,6 +794,10 @@ impl Shell for WinShell {
         places.extend(network_shortcuts());
         places.extend(wsl_distros().into_iter().map(wsl_place));
         places
+    }
+
+    fn hidden_drive_mask(&self) -> u32 {
+        HIDDEN_DRIVES.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     fn open(&self, path: &Path, sort: Option<arke_core::SortSpec>) -> Result<(), ShellError> {
@@ -3036,6 +3047,16 @@ fn reg_key_exists(root: windows::Win32::System::Registry::HKEY, key: &str) -> bo
         drop(unsafe { Owned::new(handle) });
     }
     opened.is_ok()
+}
+
+/// Bitmask of drive letters (`bit 0 = A:` .. `bit 25 = Z:`) hidden in Windows File Explorer
+/// via the `NoDrives` policy in `HKCU` or `HKLM`.
+fn explorer_no_drives_mask() -> u32 {
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+    const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer";
+    read_reg_dword(HKEY_CURRENT_USER, KEY, "NoDrives")
+        .unwrap_or(0)
+        | read_reg_dword(HKEY_LOCAL_MACHINE, KEY, "NoDrives").unwrap_or(0)
 }
 
 /// `%USERPROFILE%\x` and the like, expanded.

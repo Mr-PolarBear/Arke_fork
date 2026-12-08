@@ -770,6 +770,11 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Known folders and drive letters. Background thread; must not probe network drives.
     fn load_places(&self) -> Vec<Place>;
+    /// Bitmask of drive letters (`bit 0 = A:` .. `bit 25 = Z:`) hidden by the OS (such as
+    /// Windows File Explorer's `NoDrives` policy).
+    fn hidden_drive_mask(&self) -> u32 {
+        0
+    }
     /// Requeries (free, total) bytes for these drives (sidebar usage bars). Only asks for volume info, reads no files;
     /// drives that fail are omitted. Background thread.
     fn disk_spaces(&self, roots: &[PathBuf]) -> Vec<(PathBuf, (u64, u64))> {

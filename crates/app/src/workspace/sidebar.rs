@@ -240,6 +240,8 @@ pub(super) struct SidebarProps {
     pub(super) workspace_name: Option<String>,
     /// The window's tabs.
     pub(super) tabs: TabsSnapshot,
+    /// Bitmask of drive letters hidden by OS policy (`NoDrives`).
+    pub(super) hidden_drive_mask: u32,
 }
 
 impl SidebarProps {
@@ -947,6 +949,7 @@ impl Workspace {
             nav_tips: (self.nav_tip(true, cx), self.nav_tip(false, cx)),
             workspace_name: self.shown_workspace_name(cx),
             tabs,
+            hidden_drive_mask: self.services.shell.hidden_drive_mask(),
         }
     }
 }
