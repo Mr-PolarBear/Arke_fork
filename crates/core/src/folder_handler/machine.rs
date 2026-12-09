@@ -96,11 +96,12 @@ impl Machine {
         )
     }
 
-    /// Whether turning the setting off removes it ([`unregister`]): Arke wrote it, and not for
-    /// another copy that is still there.
+    /// Whether turning the setting off removes it ([`unregister`]): any machine-wide class Arke
+    /// wrote itself, even if another copy of Arke wrote it. Never an all-users installer's or
+    /// another program's registration (`ours == false`).
     #[must_use]
     pub const fn wants_unregister(self) -> bool {
-        self.ours() && !matches!(self, Self::Other { .. })
+        self.ours()
     }
 }
 
@@ -309,18 +310,21 @@ mod tests {
         assert_eq!(read(&reg, exe(), THERE), Machine::This { ours: true });
     }
 
-    /// Arke's registration for another copy: this copy may point it at itself, but turning the
-    /// setting off here doesn't remove the other copy's. One for an exe that is gone goes.
+    /// Arke's registration for another copy: this copy may point it at itself, and turning the
+    /// setting off here also removes that copy's machine-wide registration (as well as one whose
+    /// exe is already gone), since all copies share the setting.
     #[test]
-    fn the_registration_of_another_copy_is_pointed_here_but_not_removed() {
+    fn the_registration_of_another_copy_is_pointed_here_and_removed() {
         let reg = machine();
         let other = Path::new(r"D:\Apps\arke-0.11.0.exe");
         register(&reg, other).unwrap();
         let state = read(&reg, exe(), THERE);
         assert_eq!(state, Machine::Other { ours: true });
-        assert!(state.wants_register() && !state.wants_unregister());
-        assert!(!unregister(&reg, exe(), THERE).unwrap());
+        assert!(state.wants_register() && state.wants_unregister());
+        assert!(unregister(&reg, exe(), THERE).unwrap());
+        assert_eq!(read(&reg, exe(), THERE), Machine::Missing { ours: false });
 
+        register(&reg, other).unwrap();
         let state = read(&reg, exe(), NOT_THERE);
         assert_eq!(state, Machine::Gone { ours: true });
         assert!(state.wants_register() && state.wants_unregister());

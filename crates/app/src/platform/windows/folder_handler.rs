@@ -239,7 +239,11 @@ pub(crate) fn follow_setting(store: &Entity<SettingsStore>, handler: Handler, cx
             if last.is_none() && wanted.0 {
                 handler.repair_com_server();
             }
-            handler.sync(wanted.0, wanted.1);
+            if !wanted.0 && last == Some(true) {
+                handler.restore();
+            } else {
+                handler.sync(wanted.0, wanted.1);
+            }
             // The per-user registration first; then, on a thread of its own as it may wait for
             // an approval prompt, the machine-wide class.
             if let Some(job) = machine_class::job_after(last, wanted.0)
