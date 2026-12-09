@@ -156,3 +156,34 @@ arke --bench <index|startup|scroll|scroll-grid>
 - `docs/integration.md`：外部集成 API（`WM_COPYDATA` + JSON v1）。
 - `docs/system-changes.md` / `docs/change-journal.md`：系统改动清单（与 `uninstall.rs` 对称）及 USN 只读策略。
 - `docs/features.md` / `docs/search.md` / `docs/keyboard.md` / `docs/benchmarks.md`：功能、搜索语法、快捷键与性能测量方法。
+
+---
+
+## 6. 本机编译、运行与排错经验
+
+### 6.1 切勿直接运行带 `Low Mandatory Level` 标签的 `target\release\arke.exe`
+- **成因**：若工作区根目录带有继承的 NTFS 完整性标签 `Mandatory Label\Low Mandatory Level:(OI)(CI)(NW)`（例如沙箱/AI 协作目录），每次 `cargo build` 生成的 `target\release\arke.exe` 都会继承 `Low` 标签，Windows 内核会强制将其以 `Low (0x1000)` 完整性级别启动（而非正常的 `Medium (0x2000)`）。
+- **典型症状**：
+  - `%LOCALAPPDATA%\Arke\arke.log` 与 `%APPDATA%\Arke\settings.json` 无法写入（时间戳停滞、设置改动不落盘）；
+  - `HKCU\Software\Classes` 无法写入（`Win+E` 与文件夹接管注册失效）；
+  - 右键拉起 `explorer.exe` 报 `0xc0000142 (STATUS_DLL_INIT_FAILED)`，且 360 等安全软件会持续弹窗拦截「可疑程序利用 `explorer.exe`」（即使加白名单也无效）。
+- **标准部署与启动流程**（在本机终端执行）：
+  ```powershell
+  Stop-Process -Name arke -Force -ErrorAction SilentlyContinue
+  cargo build --locked --release --bin arke
+  Copy-Item 'target\release\arke.exe' "$env:LOCALAPPDATA\Arke\arke.exe" -Force
+  icacls "$env:LOCALAPPDATA\Arke\arke.exe" /setintegritylevel Medium
+  Start-Process "$env:LOCALAPPDATA\Arke\arke.exe"
+  ```
+  > 排查进程完整性级别可用 `icacls <exe路径>` 检查是否含 `Low Mandatory Level`；分发给其他电脑时该 NTFS 标签不会随文件传播。
+
+### 6.2 文件夹接管、右键打开资源管理器与注册表排查
+- **`reveal_in_explorer` 不要改用 `SHOpenFolderAndSelectItems`**：当「用 Arke 打开文件夹」开启时，`SHOpenFolderAndSelectItems` 会经由 `Folder\shell\open` 的 COM 协议回调回 Arke 自身；必须保持 `ShellExecuteExW("explorer.exe", ...)` + `note_reveal` 以绕开 `Folder` verb，打开真正的 Windows 资源管理器。
+- **「`explorer.exe`: 找不到应用程序」排查**：常见于之前运行过另一路径的 `arke.exe` 副本并删除后，`HKCU` 中仍残留旧路径。重点检查以下键：
+  - `HKCU\Software\Classes\Folder\shell\open\command` 与 `explore\command`
+  - `HKCU\Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32`
+  - `HKCU\Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command`
+- **GUI 日志排查**：正式运行时日志默认写入 `%LOCALAPPDATA%\Arke\arke.log`。因 `arke.exe` 为 Windows GUI 子系统程序，用 `$env:ARKE_LOG_STDERR = "1"` 时需配合 `Start-Process ... -RedirectStandardError <file>`；且从管理员终端启动时 `arke.exe` 会主动通过桌面 Shell 降权重启，降权后的新进程不继承临时环境变量。
+
+### 6.3 非 ASCII 仓库路径构建注意
+- `crates/app/build.rs` 需将 `assets/brand/arke.ico` 复制到 `OUT_DIR` 并在 `arke.rc` 中引用相对文件名 `"arke.ico"`，避免 Windows `RC.EXE` 截断含中文字符的绝对路径导致资源编译失败。
