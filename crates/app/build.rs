@@ -283,14 +283,23 @@ fn main() {
         .map(u32::to_string)
         .collect::<Vec<_>>()
         .join(",");
-    let icon = manifest.join("assets/brand/arke.ico");
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default());
+    let icon_src = manifest.join("assets/brand/arke.ico");
+    let icon_dst = out_dir.join("arke.ico");
+    std::fs::copy(&icon_src, &icon_dst).unwrap_or_else(|err| {
+        panic!(
+            "cannot copy {} to {}: {err}",
+            icon_src.display(),
+            icon_dst.display()
+        )
+    });
     let template = std::fs::read_to_string(manifest.join("arke.rc"))
         .unwrap_or_else(|err| panic!("cannot read arke.rc: {err}"));
     let rc = template
-        .replace("@ICON@", &icon.display().to_string().replace('\\', "/"))
+        .replace("@ICON@", "arke.ico")
         .replace("@FILEVERSION@", &file_version)
         .replace("@VERSION@", &version);
-    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default()).join("arke.rc");
+    let out = out_dir.join("arke.rc");
     std::fs::write(&out, rc).unwrap_or_else(|err| panic!("cannot write {}: {err}", out.display()));
     embed_resource::compile(&out, embed_resource::NONE)
         .manifest_optional()
